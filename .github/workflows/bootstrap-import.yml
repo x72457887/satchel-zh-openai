@@ -1,0 +1,76 @@
+name: Import source and build Satchel
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bootstrap-import.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Import source archive
+        env:
+          SOURCE_ZIP: https://litter.catbox.moe/8qsncg.zip
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 "$SOURCE_ZIP" -o "$RUNNER_TEMP/source.zip"
+          mkdir -p "$RUNNER_TEMP/src"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/src"
+          rm -rf "$RUNNER_TEMP/src/.github"
+          cp -R "$RUNNER_TEMP/src"/. "$GITHUB_WORKSPACE"/
+          chmod +x install.sh scripts/*.sh 2>/dev/null || true
+          test -f Sources/Satchel/AppModel.swift
+          ls -la
+
+      - name: Commit imported source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import Satchel 1.6.0 zh-Hans build with third-party model support"
+            git push origin HEAD:main
+          fi
+
+      - name: Build Satchel.app
+        run: |
+          set -euo pipefail
+          VERSION=1.6.0 bash scripts/build_app.sh --package
+
+      - name: Verify outputs
+        run: |
+          file build/Satchel.app/Contents/MacOS/Satchel
+          ls -lh build/Satchel-arm64.zip build/Satchel-arm64.zip.sha256 build/Satchel-arm64.dmg
+          ls build/Satchel.app/Contents/Resources/*.lproj
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Satchel-arm64
+          path: |
+            build/Satchel-arm64.zip
+            build/Satchel-arm64.zip.sha256
+            build/Satchel-arm64.dmg
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v1.6.0-zh-custom.${{ github.run_number }}"
+          gh release create "$TAG" \
+            build/Satchel-arm64.zip \
+            build/Satchel-arm64.zip.sha256 \
+            build/Satchel-arm64.dmg \
+            --title "Satchel 1.6.0 简体中文 + 第三方模型（$TAG）" \
+            --notes "自动构建产物（macOS 14+，Apple 芯片 arm64）。包含简体中文界面和 OpenAI Chat Completions 兼容的第三方模型支持。应用为 ad-hoc 签名，首次打开请右键选择打开。"
