@@ -1,9 +1,10 @@
-name: Import source and build Satchel
+name: Build Satchel (zh-Hans)
 
 on:
   push:
     paths:
       - '.github/workflows/bootstrap-import.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,23 +17,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Import source archive
+      - name: Import source archive if missing
         env:
           SOURCE_ZIP: https://litter.catbox.moe/8qsncg.zip
         run: |
           set -euo pipefail
+          if [ -f Sources/Satchel/AppModel.swift ]; then
+            echo "Source already present; skipping import."
+            exit 0
+          fi
           curl -fL --retry 5 --retry-delay 3 "$SOURCE_ZIP" -o "$RUNNER_TEMP/source.zip"
           mkdir -p "$RUNNER_TEMP/src"
           unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/src"
           rm -rf "$RUNNER_TEMP/src/.github"
           cp -R "$RUNNER_TEMP/src"/. "$GITHUB_WORKSPACE"/
           chmod +x install.sh scripts/*.sh 2>/dev/null || true
-          test -f Sources/Satchel/AppModel.swift
-          ls -la
-
-      - name: Commit imported source
-        run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
@@ -63,14 +62,16 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="v1.6.0-zh-custom.${{ github.run_number }}"
-          gh release create "$TAG" \
-            build/Satchel-arm64.zip \
-            build/Satchel-arm64.zip.sha256 \
-            build/Satchel-arm64.dmg \
-            --title "Satchel 1.6.0 简体中文 + 第三方模型（$TAG）" \
-            --notes "自动构建产物（macOS 14+，Apple 芯片 arm64）。包含简体中文界面和 OpenAI Chat Completions 兼容的第三方模型支持。应用为 ad-hoc 签名，首次打开请右键选择打开。"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.6.0-zh-custom.${{ github.run_number }}"
+          name: "Satchel 1.6.0 简体中文 + 第三方模型（v1.6.0-zh-custom.${{ github.run_number }}）"
+          body: |
+            自动构建产物（macOS 14+，Apple 芯片 arm64）。
+            包含简体中文界面与 OpenAI Chat Completions 兼容的第三方模型支持。
+            应用为 ad-hoc 签名，首次打开请右键选择「打开」。
+          files: |
+            build/Satchel-arm64.zip
+            build/Satchel-arm64.zip.sha256
+            build/Satchel-arm64.dmg
+          fail_on_unmatched_files: true
