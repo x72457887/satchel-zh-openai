@@ -1,0 +1,9 @@
+/* Satchel · InfoPlist.strings (Simplified Chinese) */
+"NSMicrophoneUsageDescription" = "Satchel 只会在你按下麦克风按钮时使用麦克风，以便听写消息。";
+"NSSpeechRecognitionUsageDescription" = "Satchel 在你听写消息时，会在这台 Mac 上将语音转换为文字。";
+"NSCalendarsFullAccessUsageDescription" = "Satchel 只会在你要求时读取日历并添加日程，且需先开启“电脑控制”。";
+"NSCalendarsUsageDescription" = "Satchel 只会在你要求时读取日历并添加日程。";
+"NSRemindersFullAccessUsageDescription" = "Satchel 只会在你要求时读取提醒事项、添加提醒并勾选完成，且需先开启“提醒事项”和“电脑控制”，所有更改都会先向你展示。";
+"NSRemindersUsageDescription" = "Satchel 只会在你要求时读取和添加提醒事项。";
+"NSContactsUsageDescription" = "Satchel 只会在你要求时、且开启“通讯录”后查询联系人中的电话号码和邮箱地址，绝不会修改联系人。";
+"NSAppleEventsUsageDescription" = "Satchel 只会在你要求时控制“邮件”等其他应用，并先向你展示将要执行的操作。";

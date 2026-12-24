@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-label="Satchel. Your own private AI assistant for the Mac.">
+  <defs>
+    <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B271C"/>
+      <stop offset="1" stop-color="#2B1B13"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="340" rx="22" fill="url(#leather)"/>
+  <rect x="14" y="14" width="1252" height="312" rx="14" fill="none" stroke="#C9A07A" stroke-width="2.5" stroke-dasharray="11 9" opacity="0.75"/>
+
+  <g transform="translate(900 104)">
+    <path d="M52 0 H300 a10 10 0 0 1 10 10 V150 a10 10 0 0 1 -10 10 H52 L0 80 Z" fill="#F26A1B"/>
+    <path d="M62 12 H294 a4 4 0 0 1 4 4 V144 a4 4 0 0 1 -4 4 H62 L16 80 Z" fill="none" stroke="#FFEED6" stroke-width="2.5" stroke-dasharray="8 7" opacity="0.85"/>
+    <circle cx="40" cy="80" r="9" fill="#2B1B13"/>
+    <text x="84" y="76" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" fill="#2B1B13">Private.</text>
+    <text x="84" y="108" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" fill="#2B1B13">On your Mac.</text>
+    <text x="84" y="138" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#2B1B13" opacity="0.8">Free and open source</text>
+  </g>
+  <!-- the tag, hanging on a string -->
+  <path d="M948 -4 C 972 70, 912 120, 940 184" fill="none" stroke="#E9B98A" stroke-width="4" stroke-linecap="round"/>
+
+
+  <text x="72" y="168" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="108" font-weight="800" letter-spacing="-4" fill="#FFF3E4">Satchel</text>
+  <text x="76" y="224" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="31" font-weight="500" fill="#E9B98A">An AI that stays in your bag.</text>
+  <line x1="76" y1="254" x2="420" y2="254" stroke="#F26A1B" stroke-width="3.5" stroke-dasharray="11 8" stroke-linecap="round"/>
+  <text x="76" y="294" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#E7CFB5">No account. No cloud. Nothing sent anywhere.</text>
+</svg>

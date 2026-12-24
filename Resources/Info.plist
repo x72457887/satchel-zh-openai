@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>zh-Hans</string>
+    </array>
+    <key>CFBundleExecutable</key><string>Satchel</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIdentifier</key><string>app.satchel.Satchel</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>Satchel</string>
+    <key>CFBundleDisplayName</key><string>Satchel</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+    <key>CFBundleVersion</key><string>__BUILD__</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Satchel listens through the microphone only when you press the microphone button, so you can dictate messages.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Satchel turns your speech into text on this Mac when you dictate a message.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Satchel reads your calendar and adds events only when you ask it to, and only after you turn on Computer control.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Satchel reads your calendar and adds events only when you ask it to.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Satchel reads your reminders, adds reminders and ticks them off only when you ask it to, after you turn on Reminders and Computer control, and shows you every change first.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>Satchel reads and adds reminders only when you ask it to.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Satchel looks up phone numbers and email addresses in your contacts only when you ask it to, after you turn on Contacts. It never changes them.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Satchel controls other apps such as Mail only when you ask it to, and shows you what it will do first.</string>
+</dict>
+</plist>

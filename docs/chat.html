@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Shared chat · Satchel</title>
+<link rel="icon" href="assets/favicon.png">
+<style>
+:root{color-scheme:light dark;--bg:#EEF1F5;--card:#FFFFFF;--ink:#131C2E;--soft:#4A5568;--orange:#F26A1B;--line:#D7DDE6;--code:#F3F5F8}
+@media (prefers-color-scheme:dark){:root{--bg:#161B26;--card:#1F2633;--ink:#EDF0F5;--soft:#A7B0C0;--line:#2D3646;--code:#171C27}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Charter,Georgia,serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+h1{font:600 26px/1.25 "Avenir Next",system-ui,sans-serif;margin:0 0 4px}
+.date{color:var(--soft);font:14px system-ui,sans-serif;margin:0 0 18px}
+.notice{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:0 0 22px;color:var(--soft);font:13px/1.5 system-ui,sans-serif}
+.turn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 0 14px}
+.turn.you{border-left:4px solid var(--orange)}
+.who{font:600 12px system-ui,sans-serif;letter-spacing:.04em;color:var(--soft);margin-bottom:6px}
+.body p{margin:.5em 0}.body h3,.body h4,.body h5,.body h6{font-family:system-ui,sans-serif;margin:1em 0 .3em}
+.body ul,.body ol{padding-left:1.4em}
+.body blockquote{margin:.6em 0;padding-left:12px;border-left:3px solid var(--line);color:var(--soft)}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:5px}
+pre{background:var(--code);border-radius:10px;padding:12px 14px;overflow:auto}
+pre code{background:none;padding:0}
+a{color:var(--orange)}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.empty h1{font-size:22px}
+footer{margin-top:30px;color:var(--soft);font:13px system-ui,sans-serif}
+@media print{body{background:#fff}.turn{break-inside:avoid}.notice{display:none}}
+</style>
+</head>
+<body>
+<main>
+<div id="chat" hidden>
+  <h1 id="title"></h1>
+  <p class="date" id="date"></p>
+  <p class="notice">This chat was shared with you from Satchel. It is not stored on any server: the whole chat is inside the link you opened, and your browser reads it here.</p>
+  <div id="turns"></div>
+</div>
+<div id="empty" class="empty" hidden>
+  <h1 id="emptyTitle">Open a chat shared from Satchel</h1>
+  <p id="emptyText">This page shows chats shared from <a href="./">Satchel</a>, a private AI assistant that runs on your Mac. In Satchel, right-click a chat and choose <strong>Copy share link</strong>, then open that link here.</p>
+  <p>The chat travels inside the address, after the <code>#</code>. Browsers keep that part to themselves, so it is never sent to this site or anywhere else, and this page is not allowed to make any network connection.</p>
+</div>
+<footer>Satchel keeps your conversations on your own Mac. <a href="./">Find out more</a>.</footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var MAX_MESSAGES = 2000;
+  var MAX_CHARS = 2000000;
+
+  // ---- reading the link -------------------------------------------------
+  function base64UrlToBytes(text) {
+    var s = text.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) { s += "="; }
+    var binary = atob(s);
+    var out = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) { out[i] = binary.charCodeAt(i); }
+    return out;
+  }
+
+  async function inflate(bytes) {
+    var formats = ["deflate-raw", "deflate"];
+    for (var i = 0; i < formats.length; i++) {
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(formats[i]));
+        var buffer = await new Response(stream).arrayBuffer();
+        return new TextDecoder().decode(buffer);
+      } catch (error) { /* try the next format */ }
+    }
+    throw new Error("unreadable");
+  }
+
+  function validate(data) {
+    if (!data || data.v !== 1 || typeof data.t !== "string" || !Array.isArray(data.m)) { throw new Error("unreadable"); }
+    if (data.m.length > MAX_MESSAGES) { throw new Error("too long"); }
+    var total = 0;
+    var turns = [];
+    for (var i = 0; i < data.m.length; i++) {
+      var item = data.m[i];
+      if (!Array.isArray(item) || (item[0] !== "u" && item[0] !== "a") || typeof item[1] !== "string") { throw new Error("unreadable"); }
+      total += item[1].length;
+      if (total > MAX_CHARS) { throw new Error("too long"); }
+      turns.push({ role: item[0], text: item[1] });
+    }
+    return { title: data.t.slice(0, 300), date: typeof data.d === "string" ? data.d : "", turns: turns };
+  }
+
+  async function decode(fragment) {
+    if (fragment.charAt(0) === "#") { fragment = fragment.slice(1); }
+    if (fragment.indexOf("v1.") !== 0) { throw new Error("unreadable"); }
+    var json = await inflate(base64UrlToBytes(fragment.slice(3)));
+    return validate(JSON.parse(json));
+  }
+
+  // ---- turning text into a small structure (no HTML is ever built from text) -----
+  var INLINE = /`([^`]+)`|\*\*([^*]+)\*\*|(^|[^*\w])\*([^*\s][^*]*)\*(?![*\w])|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+
+  function inlineTokens(line) {
+    var tokens = [];
+    var cursor = 0;
+    var match;
+    INLINE.lastIndex = 0;
+    while ((match = INLINE.exec(line)) !== null) {
+      if (match[1] !== undefined) {
+        if (match.index > cursor) { tokens.push({ type: "text", text: line.slice(cursor, match.index) }); }
+        tokens.push({ type: "code", text: match[1] });
+      } else if (match[2] !== undefined) {
+        if (match.index > cursor) { tokens.push({ type: "text", text: line.slice(cursor, match.index) }); }
+        tokens.push({ type: "strong", text: match[2] });
+      } else if (match[4] !== undefined) {
+        var start = match.index + match[3].length;
+        if (start > cursor) { tokens.push({ type: "text", text: line.slice(cursor, start) }); }
+        tokens.push({ type: "em", text: match[4] });
+      } else {
+        if (match.index > cursor) { tokens.push({ type: "text", text: line.slice(cursor, match.index) }); }
+        tokens.push({ type: "link", text: match[5], href: match[6] });
+      }
+      cursor = match.index + match[0].length;
+    }
+    if (cursor < line.length) { tokens.push({ type: "text", text: line.slice(cursor) }); }
+    return tokens;
+  }
+
+  function parseBlocks(markdown) {
+    var lines = markdown.replace(/\r\n/g, "\n").split("\n");
+    var blocks = [];
+    var paragraph = [];
+    var list = null;
+    var table = [];
+    var code = null;
+
+    function flushParagraph() { if (paragraph.length) { blocks.push({ type: "p", lines: paragraph }); paragraph = []; } }
+    function closeList() { list = null; }
+    function flushTable() { if (table.length) { blocks.push({ type: "table", text: table.join("\n") }); table = []; } }
+    function flushAll() { flushParagraph(); closeList(); flushTable(); }
+    function startList(kind) {
+      if (!list || list.type !== kind) { list = { type: kind, items: [] }; blocks.push(list); }
+      return list;
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var trimmed = line.trim();
+      if (code !== null) {
+        if (trimmed.indexOf("```") === 0) { blocks.push({ type: "code", text: code.join("\n") }); code = null; }
+        else { code.push(line); }
+        continue;
+      }
+      if (trimmed.indexOf("```") === 0) { flushAll(); code = []; continue; }
+      if (trimmed === "") { flushAll(); continue; }
+      if (trimmed.charAt(0) === "|") { flushParagraph(); closeList(); table.push(line); continue; }
+      flushTable();
+      var heading = /^(#{1,6}) +(.*)$/.exec(trimmed);
+      if (heading) { flushParagraph(); closeList(); blocks.push({ type: "h", level: Math.min(heading[1].length + 2, 6), text: heading[2] }); continue; }
+      var bullet = /^(?:- |\* |• )(.*)$/.exec(trimmed);
+      if (bullet) { flushParagraph(); startList("ul").items.push(bullet[1]); continue; }
+      var numbered = /^\d+[.)] +(.*)$/.exec(trimmed);
+      if (numbered) { flushParagraph(); startList("ol").items.push(numbered[1]); continue; }
+      if (trimmed.charAt(0) === ">") { flushParagraph(); closeList(); blocks.push({ type: "quote", text: trimmed.slice(1).trim() }); continue; }
+      closeList();
+      paragraph.push(trimmed);
+    }
+    if (code !== null) { blocks.push({ type: "code", text: code.join("\n") }); }
+    flushAll();
+    return blocks;
+  }
+
+  // ---- drawing -----------------------------------------------------------
+  function element(tag, text) {
+    var node = document.createElement(tag);
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function appendInline(parent, line) {
+    inlineTokens(line).forEach(function (token) {
+      if (token.type === "text") { parent.appendChild(document.createTextNode(token.text)); }
+      else if (token.type === "link") {
+        var link = element("a", token.text);
+        link.href = token.href;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        parent.appendChild(link);
+      } else { parent.appendChild(element(token.type, token.text)); }
+    });
+  }
+
+  function drawBlocks(parent, markdown) {
+    parseBlocks(markdown).forEach(function (block) {
+      var node;
+      if (block.type === "p") {
+        node = element("p");
+        block.lines.forEach(function (line, index) {
+          if (index > 0) { node.appendChild(document.createElement("br")); }
+          appendInline(node, line);
+        });
+      } else if (block.type === "ul" || block.type === "ol") {
+        node = element(block.type);
+        block.items.forEach(function (item) { var li = element("li"); appendInline(li, item); node.appendChild(li); });
+      } else if (block.type === "h") {
+        node = element("h" + block.level);
+        appendInline(node, block.text);
+      } else if (block.type === "quote") {
+        node = element("blockquote");
+        appendInline(node, block.text);
+      } else {
+        node = element("pre");
+        node.appendChild(element("code", block.text));
+      }
+      parent.appendChild(node);
+    });
+  }
+
+  function show(chat) {
+    document.getElementById("title").textContent = chat.title;
+    document.title = chat.title + " · Satchel";
+    var date = chat.date ? new Date(chat.date) : null;
+    document.getElementById("date").textContent = date && !isNaN(date) ? date.toLocaleDateString(undefined, { dateStyle: "long" }) : "";
+    var holder = document.getElementById("turns");
+    chat.turns.forEach(function (turn) {
+      var section = element("section");
+      section.className = "turn " + (turn.role === "u" ? "you" : "ai");
+      var who = element("div", turn.role === "u" ? "You" : "Assistant");
+      who.className = "who";
+      var body = element("div");
+      body.className = "body";
+      drawBlocks(body, turn.text);
+      section.appendChild(who);
+      section.appendChild(body);
+      holder.appendChild(section);
+    });
+    document.getElementById("chat").hidden = false;
+  }
+
+  function showEmpty(problem) {
+    if (problem) {
+      document.getElementById("emptyTitle").textContent = "This link could not be read";
+      document.getElementById("emptyText").textContent = problem;
+    }
+    document.getElementById("empty").hidden = false;
+  }
+
+  if (typeof document !== "undefined") {
+    var fragment = location.hash || "";
+    if (fragment.length <= 1) { showEmpty(); }
+    else if (typeof DecompressionStream === "undefined") {
+      showEmpty("This browser is too old to open shared chats. Try a recent version of Safari, Chrome, Edge or Firefox.");
+    } else {
+      decode(fragment).then(show).catch(function (error) {
+        showEmpty(error && error.message === "too long"
+          ? "This chat is larger than this page will open."
+          : "The link may have been cut short by the app it was pasted into. Ask for it to be sent again, or ask for the chat as a web page file.");
+      });
+    }
+  } else if (typeof globalThis !== "undefined") {
+    globalThis.__satchelChat = { decode: decode, parseBlocks: parseBlocks, inlineTokens: inlineTokens };
+  }
+})();
+</script>
+</body>
+</html>
