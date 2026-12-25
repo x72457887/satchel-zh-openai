@@ -155,7 +155,6 @@
 "Code" = "Code";
 "Code mode: uses the code model and replies with code" = "Code mode: uses the code model and replies with code";
 "Computer control" = "Computer control";
-"Computer control is not available with a third-party model. Turn Computer control off in Settings, or switch back to the local Ollama model." = "Computer control is not available with a third-party model. Turn Computer control off in Settings, or switch back to the local Ollama model.";
 "Connect the drive “%@”. Nothing is saved until it is back." = "Connect the drive “%@”. Nothing is saved until it is back.";
 "Connected to GitHub as %@." = "Connected to GitHub as %@.";
 "Connecting to local AI…" = "Connecting to local AI…";
@@ -509,7 +508,7 @@
 "Reply length" = "Reply length";
 "Request failed" = "Request failed";
 "Requesting speech recognition access…" = "Requesting speech recognition access…";
-"Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. Computer control, local vision models, picture making and model downloads stay on the local Ollama engine; with a third-party model selected they are not sent to the service." = "Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. Computer control, local vision models, picture making and model downloads stay on the local Ollama engine; with a third-party model selected they are not sent to the service.";
+"Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. With Computer control on, the third-party model can use the Reminders, Notes and notes folder tools (each change asks first) and read saved memories; commands, AppleScript, screen control, mail, local vision models, picture making and model downloads stay on the local Ollama engine." = "Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. With Computer control on, the third-party model can use the Reminders, Notes and notes folder tools (each change asks first) and read saved memories; commands, AppleScript, screen control, mail, local vision models, picture making and model downloads stay on the local Ollama engine.";
 "Reset colours to theme" = "Reset colours to theme";
 "Review" = "Review";
 "Run setup again" = "Run setup again";
@@ -817,3 +816,4 @@
 "“%@” is your chat model. Choose a different chat model first." = "“%@” is your chat model. Choose a different chat model first.";
 "“Anyone” only means Google does not ask for a sign-in. The script ignores every request that does not carry the long secret key that Satchel put in it. The script lives in your account, you can read all of it, and it has no code to delete or share files. Use a personal Google account. Some school or work accounts do not allow this." = "“Anyone” only means Google does not ask for a sign-in. The script ignores every request that does not carry the long secret key that Satchel put in it. The script lives in your account, you can read all of it, and it has no code to delete or share files. Use a personal Google account. Some school or work accounts do not allow this.";
 "•" = "•";
+"The third-party service rejected the tool definitions. The selected model may not support tools; turn Computer control off in Settings or choose a model that supports function calling." = "The third-party service rejected the tool definitions. The selected model may not support tools; turn Computer control off in Settings or choose a model that supports function calling.";

@@ -155,7 +155,6 @@
 "Code" = "代码";
 "Code mode: uses the code model and replies with code" = "代码模式：使用代码模型并以代码形式回复";
 "Computer control" = "电脑控制";
-"Computer control is not available with a third-party model. Turn Computer control off in Settings, or switch back to the local Ollama model." = "第三方模型不支持电脑控制。请在“设置”中关闭“电脑控制”，或切换回本地 Ollama 模型。";
 "Connect the drive “%@”. Nothing is saved until it is back." = "请连接磁盘“%@”。重新连接前不会保存任何内容。";
 "Connected to GitHub as %@." = "已连接 GitHub，账号为 %@。";
 "Connecting to local AI…" = "正在连接本地 AI…";
@@ -509,7 +508,7 @@
 "Reply length" = "回复长度";
 "Request failed" = "请求失败";
 "Requesting speech recognition access…" = "正在请求语音识别权限…";
-"Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. Computer control, local vision models, picture making and model downloads stay on the local Ollama engine; with a third-party model selected they are not sent to the service." = "请求使用 OpenAI Chat Completions 协议：向 <Base URL>/chat/completions 发送 POST 请求，并携带 Authorization: Bearer 请求头。电脑控制、本地视觉模型、绘图和模型下载仍由本地 Ollama 引擎负责；选择第三方模型时，这些功能不会发送到该服务。";
+"Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. With Computer control on, the third-party model can use the Reminders, Notes and notes folder tools (each change asks first) and read saved memories; commands, AppleScript, screen control, mail, local vision models, picture making and model downloads stay on the local Ollama engine." = "请求使用 OpenAI Chat Completions 协议：向 <Base URL>/chat/completions 发送 POST 请求，并携带 Authorization: Bearer 请求头。开启“电脑控制”后，第三方模型可以使用提醒事项、备忘录和笔记文件夹工具（每次更改都会先征得你同意），并可读取已保存的记忆；命令、AppleScript、屏幕控制、邮件、本地视觉模型、绘图和模型下载仍只在本地 Ollama 引擎下可用。";
 "Reset colours to theme" = "将颜色重置为主题配色";
 "Review" = "预览";
 "Run setup again" = "重新运行设置";
@@ -817,3 +816,4 @@
 "“%@” is your chat model. Choose a different chat model first." = "“%@”是你的对话模型，请先选择其他对话模型。";
 "“Anyone” only means Google does not ask for a sign-in. The script ignores every request that does not carry the long secret key that Satchel put in it. The script lives in your account, you can read all of it, and it has no code to delete or share files. Use a personal Google account. Some school or work accounts do not allow this." = "“任何人”只是表示 Google 不会要求登录。脚本会忽略所有未携带 Satchel 写入其中的长密钥的请求。脚本保存在你的账号中，你可以查看全部代码，其中没有任何删除或分享文件的代码。请使用个人 Google 账号；部分学校或工作账号不允许此操作。";
 "•" = "•";
+"The third-party service rejected the tool definitions. The selected model may not support tools; turn Computer control off in Settings or choose a model that supports function calling." = "第三方服务拒绝了工具定义。所选模型可能不支持工具调用；请在“设置”中关闭“电脑控制”，或改选支持函数调用的模型。";

@@ -63,6 +63,51 @@ final class ThirdPartyProviderTests: XCTestCase {
         XCTAssertTrue(nse.localizedDescription.contains("Invalid API key"))
     }
 
+    func testAllowedToolsKeepsOnlyConnectorWhitelist() {
+        let schemas: [[String: Any]] = [
+            ["type": "function", "function": ["name": "run_command"]],
+            ["type": "function", "function": ["name": "reminders_list"]],
+            ["type": "function", "function": ["name": "notes_add"]],
+            ["type": "function", "function": ["name": "vault_add"]],
+            ["type": "function", "function": ["name": "applescript"]],
+            ["type": "function", "function": ["name": "mail_read"]],
+            ["type": "function", "function": ["name": "write_file"]]
+        ]
+        let names = ThirdPartyProvider.allowedTools(from: schemas).compactMap {
+            ($0["function"] as? [String: Any])?["name"] as? String
+        }
+        XCTAssertEqual(names, ["reminders_list", "notes_add", "vault_add"])
+    }
+
+    func testOpenAIMessagesPairsToolCallsAndResults() throws {
+        let messages: [[String: Any]] = [
+            ["role": "user", "content": "Add a reminder"],
+            ["role": "assistant", "content": "", "tool_calls": [["function": ["name": "reminders_add", "arguments": ["title": "Buy milk"]]]]],
+            ["role": "tool", "tool_name": "reminders_add", "content": "Added."],
+            ["role": "assistant", "tool_calls": [["id": "abc123", "function": ["name": "notes_read", "arguments": "{\"title\":\"Ideas\"}"]]]],
+            ["role": "tool", "tool_name": "notes_read", "content": "Note body"]
+        ]
+        let converted = ThirdPartyProvider.openAIMessages(from: messages)
+        XCTAssertEqual(converted.count, 5)
+        let calls = try XCTUnwrap(converted[1]["tool_calls"] as? [[String: Any]])
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertEqual(calls[0]["id"] as? String, "call_1")
+        XCTAssertEqual(calls[0]["type"] as? String, "function")
+        let function = try XCTUnwrap(calls[0]["function"] as? [String: Any])
+        XCTAssertEqual(function["name"] as? String, "reminders_add")
+        let arguments = try XCTUnwrap(function["arguments"] as? String)
+        let parsed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(arguments.utf8)) as? [String: Any])
+        XCTAssertEqual(parsed["title"] as? String, "Buy milk")
+        XCTAssertEqual(converted[1]["content"] as? String, "")
+        XCTAssertEqual(converted[2]["role"] as? String, "tool")
+        XCTAssertEqual(converted[2]["tool_call_id"] as? String, "call_1")
+        XCTAssertEqual(converted[2]["content"] as? String, "Added.")
+        let second = try XCTUnwrap(converted[3]["tool_calls"] as? [[String: Any]])
+        XCTAssertEqual(second.first?["id"] as? String, "abc123")
+        XCTAssertEqual(converted[3]["content"] as? String, "")
+        XCTAssertEqual(converted[4]["tool_call_id"] as? String, "abc123")
+    }
+
     func testStreamParsing() throws {
         let payload = try XCTUnwrap(ThirdPartyProvider.ssePayload(from: "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}"))
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any])

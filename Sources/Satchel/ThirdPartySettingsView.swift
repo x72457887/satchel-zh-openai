@@ -32,7 +32,7 @@ struct ThirdPartySettingsBlock: View {
                         .foregroundStyle(app.thirdPartyReady ? Brand.accent : .orange)
                 }
             }
-            Text("Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. Computer control, local vision models, picture making and model downloads stay on the local Ollama engine; with a third-party model selected they are not sent to the service.")
+            Text("Requests use the OpenAI Chat Completions protocol: POST to <Base URL>/chat/completions with an Authorization: Bearer header. With Computer control on, the third-party model can use the Reminders, Notes and notes folder tools (each change asks first) and read saved memories; commands, AppleScript, screen control, mail, local vision models, picture making and model downloads stay on the local Ollama engine.")
                 .font(.system(size: 10)).foregroundStyle(Brand.muted)
         }
         .onDisappear { app.saveThirdPartySettings() }

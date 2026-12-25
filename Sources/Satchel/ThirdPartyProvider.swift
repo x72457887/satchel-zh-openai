@@ -61,12 +61,71 @@ enum ThirdPartyProvider {
         return request
     }
 
+    /// Tools the third-party path may offer to the model.
+    /// Limited to the user's built-in connectors (Reminders, Apple Notes and the notes folder).
+    /// Commands, AppleScript, screen control, mail, GitHub, Google and file writing are not offered.
+    static let allowedToolNames: Set<String> = [
+        "reminders_list", "reminders_add", "reminders_complete",
+        "notes_search", "notes_read", "notes_add",
+        "vault_list", "vault_search", "vault_read", "vault_add"
+    ]
+
+    /// Keeps only the allowed connector tools from a list of function schemas.
+    static func allowedTools(from schemas: [[String: Any]]) -> [[String: Any]] {
+        schemas.filter { schema in
+            guard let function = schema["function"] as? [String: Any],
+                  let name = function["name"] as? String else { return false }
+            return allowedToolNames.contains(name)
+        }
+    }
+
     /// Converts the app's internal Ollama-style message dictionaries into OpenAI Chat Completions messages.
     /// Images are sent as standard image_url content parts with a data URL.
+    /// Tool calls are converted to the OpenAI shape, and each following tool result is paired
+    /// with the call id it answers (the internal loop records results in the same order).
     static func openAIMessages(from messages: [[String: Any]]) -> [[String: Any]] {
-        messages.map { item in
+        var output: [[String: Any]] = []
+        var pendingIDs: [String] = []
+        var counter = 0
+
+        func argumentsText(_ value: Any?) -> String {
+            if let raw = value as? String { return raw.isEmpty ? "{}" : raw }
+            if let object = value, JSONSerialization.isValidJSONObject(object),
+               let data = try? JSONSerialization.data(withJSONObject: object),
+               let text = String(data: data, encoding: .utf8) {
+                return text
+            }
+            return "{}"
+        }
+
+        for item in messages {
             let role = (item["role"] as? String) ?? "user"
             let text = (item["content"] as? String) ?? ""
+            if role == "assistant", let calls = item["tool_calls"] as? [[String: Any]], !calls.isEmpty {
+                var converted: [[String: Any]] = []
+                for call in calls {
+                    guard let function = call["function"] as? [String: Any] else { continue }
+                    let name = (function["name"] as? String) ?? ""
+                    var id = (call["id"] as? String) ?? ""
+                    if id.isEmpty {
+                        counter += 1
+                        id = "call_\(counter)"
+                    }
+                    converted.append([
+                        "id": id,
+                        "type": "function",
+                        "function": ["name": name, "arguments": argumentsText(function["arguments"])]
+                    ])
+                    pendingIDs.append(id)
+                }
+                output.append(["role": "assistant", "content": text, "tool_calls": converted])
+                continue
+            }
+            if role == "tool" {
+                let id = pendingIDs.isEmpty ? "call_0" : pendingIDs.removeFirst()
+                output.append(["role": "tool", "tool_call_id": id, "content": text])
+                continue
+            }
             var message: [String: Any] = ["role": role]
             if role == "user", let images = item["images"] as? [String], !images.isEmpty {
                 var parts: [[String: Any]] = []
@@ -79,8 +138,9 @@ enum ThirdPartyProvider {
             } else {
                 message["content"] = text
             }
-            return message
+            output.append(message)
         }
+        return output
     }
 
     /// The error message inside an OpenAI-style error body, if any.
@@ -153,5 +213,34 @@ enum ThirdPartyProvider {
             throw error(message: L("The model returned an unexpected response."))
         }
         return strippingThinking(content)
+    }
+
+    /// One non-streaming chat completion that may also return tool calls.
+    /// Returns the service's `choices[0].message` dictionary: `content` (may be null) and
+    /// `tool_calls` in the OpenAI shape, which the existing tool loop already knows how to read.
+    static func completeWithTools(url: URL, apiKey: String, model: String, messages: [[String: Any]], tools: [[String: Any]], timeout: TimeInterval) async throws -> [String: Any] {
+        var body: [String: Any] = ["model": model, "messages": openAIMessages(from: messages), "stream": false]
+        if !tools.isEmpty { body["tools"] = tools }
+        guard let request = request(url: url, apiKey: apiKey, body: body, timeout: timeout) else {
+            throw error(message: L("The request could not be prepared."))
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard isSuccess(status: status) else {
+            let bodyText = String(data: data, encoding: .utf8)?.lowercased() ?? ""
+            if [400, 422].contains(status), bodyText.contains("tool") || bodyText.contains("function") {
+                throw error(message: L("The third-party service rejected the tool definitions. The selected model may not support tools; turn Computer control off in Settings or choose a model that supports function calling."))
+            }
+            throw error(status: status, body: data)
+        }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw error(message: L("The model returned an unexpected response."))
+        }
+        if let message = errorMessage(fromJSON: json) { throw error(message: message) }
+        guard let choices = json["choices"] as? [[String: Any]], let first = choices.first,
+              let message = first["message"] as? [String: Any] else {
+            throw error(message: L("The model returned an unexpected response."))
+        }
+        return message
     }
 }
