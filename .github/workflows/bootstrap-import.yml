@@ -17,28 +17,41 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Import source archive if missing
-        env:
-          SOURCE_ZIP: https://litter.catbox.moe/8qsncg.zip
+      - name: Import source archive if a newer one is present
         run: |
           set -euo pipefail
-          if [ -f Sources/Satchel/AppModel.swift ]; then
-            echo "Source already present; skipping import."
+          want="r3-audit-fixes"
+          if [ -f CUSTOM_REVISION ] && grep -qx "$want" CUSTOM_REVISION; then
+            echo "Source revision $want already present; skipping import."
             exit 0
           fi
-          curl -fL --retry 5 --retry-delay 3 "$SOURCE_ZIP" -o "$RUNNER_TEMP/source.zip"
+          zipfile="satchel-source-r3.zip"
+          if [ ! -f "$zipfile" ]; then
+            echo "ERROR: $zipfile is missing from the repository root."
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/src"
-          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/src"
+          unzip -q "$zipfile" -d "$RUNNER_TEMP/src"
           rm -rf "$RUNNER_TEMP/src/.github"
           cp -R "$RUNNER_TEMP/src"/. "$GITHUB_WORKSPACE"/
+          rm -f "$zipfile"
           chmod +x install.sh scripts/*.sh 2>/dev/null || true
+          test -f Sources/Satchel/AppModel.swift
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Import Satchel 1.6.0 zh-Hans build with third-party model support"
+            git commit -m "Apply Satchel r3: third-party tools with audit fixes"
             git push origin HEAD:main
           fi
+
+      - name: Lint localization tables
+        run: |
+          set -euo pipefail
+          plutil -lint Resources/en.lproj/Localizable.strings
+          plutil -lint Resources/zh-Hans.lproj/Localizable.strings
+          plutil -lint Resources/en.lproj/InfoPlist.strings Resources/zh-Hans.lproj/InfoPlist.strings
+          test -f CUSTOM_REVISION && cat CUSTOM_REVISION
 
       - name: Build Satchel.app
         run: |
@@ -68,7 +81,8 @@ jobs:
           name: "Satchel 1.6.0 简体中文 + 第三方模型（v1.6.0-zh-custom.${{ github.run_number }}）"
           body: |
             自动构建产物（macOS 14+，Apple 芯片 arm64）。
-            包含简体中文界面与 OpenAI Chat Completions 兼容的第三方模型支持。
+            包含简体中文界面、OpenAI Chat Completions 兼容的第三方模型，
+            以及第三方模型可用的提醒事项、备忘录、笔记文件夹工具（每次更改先询问）。
             应用为 ad-hoc 签名，首次打开请右键选择「打开」。
           files: |
             build/Satchel-arm64.zip
